@@ -196,16 +196,19 @@ func (s *Server) setupRouter() (*gin.Engine, error) {
 	r.POST("/init", s.registerInitServerHandler())
 
 	requireEnterpriseMode := s.requireServerMode(model.ModeEnterprise)
-	requireDashboardMode := s.requireDashboardMode()
+	// PATCH (kerem fork): requireDashboardMode no longer used; dashboard works in all modes.
+	_ = s.requireDashboardMode
 
 	if s.dashboardService != nil {
 		dashboardFileServer, err := dashboardui.FileServer()
 		if err != nil {
 			return nil, err
 		}
-		r.GET("/", s.requireInitialized(), requireDashboardMode, gin.WrapH(dashboardFileServer))
-		r.GET("/index.html", s.requireInitialized(), requireDashboardMode, gin.WrapH(dashboardFileServer))
-		r.GET("/assets/*filepath", s.requireInitialized(), requireDashboardMode, gin.WrapH(dashboardFileServer))
+		// PATCH (kerem fork): dashboard static assets servable in all server modes.
+		// API auth still gates /api/dashboard/* below.
+		r.GET("/", s.requireInitialized(), gin.WrapH(dashboardFileServer))
+		r.GET("/index.html", s.requireInitialized(), gin.WrapH(dashboardFileServer))
+		r.GET("/assets/*filepath", s.requireInitialized(), gin.WrapH(dashboardFileServer))
 	}
 
 	// Set up the MCP proxy server on /mcp
@@ -353,10 +356,12 @@ func (s *Server) setupRouter() (*gin.Engine, error) {
 	}
 
 	if s.dashboardService != nil {
+		// PATCH (kerem fork): dashboard API available in all modes; gated by admin auth.
 		dashboardAPI := r.Group(
 			"/api/dashboard",
 			s.requireInitialized(),
-			requireDashboardMode,
+			s.verifyUserAuthForAPIAccess(),
+			s.requireAdminUser(),
 		)
 		{
 			dashboardAPI.GET("/overview", s.dashboardOverviewHandler())

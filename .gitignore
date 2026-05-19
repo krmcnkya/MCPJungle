@@ -35,3 +35,10 @@ dist/
 mcpjungle
 mcp.db
 mcpjungle.db
+
+# build artifacts (kerem fork)
+mcpjungle
+mcpjungle-mac
+web/dashboard/node_modules/
+web/dashboard/dist/
+internal/dashboardui/dist/
